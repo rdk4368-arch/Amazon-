@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amazon Special Offers - User Panel</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #fff;
+      color: #222;
+      transition: background 0.3s, color 0.3s;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1ea21e;
+      color: white;
+      padding: 12px 16px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+    #themeToggle {
+      cursor: pointer;
+      font-size: 20px;
+    }
+
+    /* Slider */
+    .slider {
+      position: relative;
+      width: 100%;
+      height: 180px;
+      overflow: hidden;
+      background: #f0f0f0;
+    }
+    .slides {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s ease;
+    }
+    .slides img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    /* Search */
+    .search-box {
+      padding: 10px;
+      background: #f5f5f5;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    /* Products Grid */
+    .products {
+      display: grid;
+      grid-template-columns: 50% 50%; /* 2 columns fixed */
+      gap: 10px;
+      padding: 10px;
+    }
+    .product-card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: background 0.3s, color 0.3s;
+    }
+    .product-card img {
+      width: 100%;
+      max-height: 150px;
+      object-fit: contain;
+      margin-bottom: 8px;
+    }
+    .product-card h3 {
+      margin: 6px 0;
+      font-size: 15px;
+    }
+    .product-card .price {
+      font-weight: bold;
+      color: #1ea21e;
+      margin-bottom: 4px;
+    }
+    .product-card .options {
+      font-size: 12px;
+      color: #555;
+      margin-bottom: 8px;
+    }
+    .product-card button {
+      background: #1ea21e;
+      border: none;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .product-card button:hover {
+      background: #148014;
+    }
+
+    /* Dark Theme */
+    body.dark {
+      background: #121212;
+      color: #f5f5f5;
+    }
+    body.dark .product-card {
+      background: #1e1e1e;
+      border: 1px solid #444;
+    }
+    body.dark .product-card .options {
+      color: #bbb;
+    }
+    body.dark .search-box {
+      background: #1e1e1e;
+    }
+    body.dark .search-box input {
+      background: #222;
+      color: #fff;
+      border: 1px solid #555;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Amazon Special Offers</h1>
+    <div id="themeToggle">🌙</div>
+  </header>
+
+  <!-- Slider -->
+  <div class="slider">
+    <div class="slides" id="slides"></div>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="🔍 Search products...">
+  </div>
+
+  <!-- Products -->
+  <div class="products" id="products"></div>
+
+  <!-- Firebase -->
+  <script type="module">
+    // Import Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // Your Firebase config (replace placeholders)
+    const firebaseConfig = {
+  apiKey: "AIzaSyAp1SpmYnM618w4OmadTbVNgweILnIxljM",
+  authDomain: "special-f5218.firebaseapp.com",
+  databaseURL: "https://special-f5218-default-rtdb.firebaseio.com",
+  projectId: "special-f5218",
+  storageBucket: "special-f5218.firebasestorage.app",
+  messagingSenderId: "903012757165",
+  appId: "1:903012757165:web:d4c13264631e8bc6222024"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Slider
+    const slidesEl = document.getElementById("slides");
+    onValue(ref(db, "slider"), snapshot => {
+      slidesEl.innerHTML = "";
+      const data = snapshot.val();
+      if (data) {
+        Object.values(data).forEach(slide => {
+          const img = document.createElement("img");
+          img.src = slide.image;
+          img.onclick = () => window.open(slide.url, "_blank");
+          slidesEl.appendChild(img);
+        });
+      }
+    });
+
+    // Auto Slide
+    let index = 0;
+    setInterval(() => {
+      const total = slidesEl.children.length;
+      if (total > 0) {
+        index = (index + 1) % total;
+        slidesEl.style.transform = `translateX(-${index * 100}%)`;
+      }
+    }, 3000);
+
+    // Products
+    const productsEl = document.getElementById("products");
+    let allProducts = [];
+    onValue(ref(db, "products"), snapshot => {
+      productsEl.innerHTML = "";
+      allProducts = [];
+      const data = snapshot.val();
+      if (data) {
+        Object.entries(data).forEach(([id, product]) => {
+          allProducts.push(product);
+        });
+        renderProducts(allProducts);
+      }
+    });
+
+    // Render Products with filter
+    function renderProducts(products) {
+      productsEl.innerHTML = "";
+      products.forEach(product => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+        card.innerHTML = `
+          <img src="${product.image}" alt="${product.name}">
+          <h3>${product.name}</h3>
+          <div class="price">${product.price || ""}</div>
+          <div class="options">${product.options || ""}</div>
+          <button onclick="window.open('${product.buttonUrl}','_blank')">${product.buttonText}</button>
+        `;
+        productsEl.appendChild(card);
+      });
+    }
+
+    // Search filter
+    const searchInput = document.getElementById("searchInput");
+    searchInput.addEventListener("input", e => {
+      const term = e.target.value.toLowerCase();
+      const filtered = allProducts.filter(p =>
+        (p.name && p.name.toLowerCase().includes(term)) ||
+        (p.options && p.options.toLowerCase().includes(term)) ||
+        (p.price && p.price.toLowerCase().includes(term))
+      );
+      renderProducts(filtered);
+    });
+
+    // Theme Toggle
+    const toggleBtn = document.getElementById("themeToggle");
+    function setTheme(mode) {
+      if (mode === "dark") {
+        document.body.classList.add("dark");
+        toggleBtn.textContent = "☀️";
+      } else {
+        document.body.classList.remove("dark");
+        toggleBtn.textContent = "🌙";
+      }
+      localStorage.setItem("theme", mode);
+    }
+    toggleBtn.addEventListener("click", () => {
+      const current = document.body.classList.contains("dark") ? "dark" : "light";
+      setTheme(current === "dark" ? "light" : "dark");
+    });
+    setTheme(localStorage.getItem("theme") || "light");
+  </script>
+</body>
+</html>
